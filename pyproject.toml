@@ -1,0 +1,24 @@
+[project]
+name = "researchos"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.141.1",
+    "langchain>=1.3.16",
+    "langchain-groq>=1.1.3",
+    "langchain-openai>=1.6.0",
+    "requests>=2.34.2",
+    "streamlit>=1.62.0",
+    "tavily-python>=0.8.0",
+    "uvicorn[standard]>=0.52.3",
+]
+
+[project.scripts]
+researchos = "researchos:main"
+
+[build-system]
+requires = ["uv_build>=0.11.3,<0.12.0"]
+build-backend = "uv_build"
