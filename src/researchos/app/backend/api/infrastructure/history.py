@@ -17,7 +17,7 @@ class History:
              }
           )
 
-    def get_messages(self,conversation_id):
+    def get_messages(self,conversation_id) -> list[Message]:
 
        return self.history.get(conversation_id,None)  #return self.history[conversation_id] # returns the list of messages
 
