@@ -64,7 +64,7 @@ response = requests.get(
     )
 response.raise_for_status()
 
-conversations = response.json()  # conversations : list[dict[str, Any]]  keys: conversation_id and messages   
+conversations = response.json()   #  list[Conversation]# conversations  keys:conv_id,messages   
 
 sidebar_content = []
 
@@ -82,66 +82,64 @@ with st.sidebar:
     st.title("Conversations")
 
  
-    for conversation in conversations:  #list[dict]  keys :role/content
+    for conversation in conversations: #   conversations  keys:conv_id,messages    
 
         conversation_id =  conversation.get('conversation_id')
-        session = conversation.get("messages")   # messages: list[dict] with keys role,content
+        messages = conversation.get("messages")   # messages: list[dict] with keys role,content
+        last_message = messages[-1].get("content")[:30]
 
-        last_message = session[-1].get("content")[:30]
-        sidebar_content.append(last_message)
-
+        #  Fetching and loading the conversation selected by user
         if st.button(last_message, key=conversation_id):
-
+            response = requests.get(
+                f"{API_URL}/get_conversation/{conversation_id}"
+              )
+            conversation = response.json()
+            messages = conversation.get("messages",None)
             st.session_state.conversation_id = conversation_id
-            st.session_state.messages = session
-
+            st.session_state.messages = messages
             st.rerun()
 
 
 
-#-------------------------
-# Research Input
-#-------------------------
 
-research = st.text_input("research")
+# -------------------------
+# Research result area
+# -------------------------
+research_result = st.container()
+
+# -------------------------
+# Research Input
+# -------------------------
+research = st.text_input("Research")
 
 if research:
-    
-    # Display user message
-    with st.chat_message("user"):
-        st.write(research)
+    with research_result:
+        with st.chat_message("user"):
+            st.write(research)
 
-    st.session_state.messages.append(
-        {
-            "role": "user",
-            "content": research,
-        }
-    )
+        # call API
+        response = requests.post(
+            f"{API_URL}/research",
+            json={
+                "input": research,
+                "conversation_id": st.session_state.conversation_id
+            }
+        )
+        response.raise_for_status()
+        result = response.json()
 
-    # Send request to FastAPI - call LLM
-    response = requests.post(
-        f"{API_URL}/research",
-        json={
-            "input": research,
-            "conversation_id": st.session_state.conversation_id  if st.session_state.conversation_id   else "1"
-        }
-    )
+        with st.chat_message("assistant"):
+            st.write(result["output"])
 
-    response.raise_for_status()
-    
-    result = response.json()
-
-
-    # Display assistant response
-    with st.chat_message("assistant"):
-        st.write(result)
-
-    st.session_state.messages.append(
+        st.session_state.conversation_id = result["conversation_id"]
+        st.session_state.messages.append(
         {
             "role": "assistant",
-            "content": result
+            "content": result["output"] 
         }
-    )
+     )  
+    
+    
 
 
 # User input placeholder 
@@ -188,79 +186,3 @@ if user_input:
         }
     )
  
-
-
-
-
-
-
-
- #self.history: dict[str, list[dict]] = defaultdict(list) for message in messages message['content]
-
-
-# if "conversation_id" not in st.session_state:
-#     st.session_state.conversation_id = None
-
-
-
-
-
-# # Floating bottom container area
-# with st.container():
-#     col1, col2 = st.columns([7, 2])
-#     with col1:
-#             # Main prompt execution
-#             user_input = st.chat_input("Type your message here...")
-    
-#     with col2:
-#         # Attachment button right next to chat input
-#         st.file_uploader(
-#                 "Attach document", 
-#                 type=["pdf", "txt"], 
-#                 label_visibility="visible"
-#              )
-#         #st.button("upload file")
-#         # with st.popover("📎 Upload a file "):
-#         #     uploaded_file = st.file_uploader(
-#         #         "Attach document", 
-#         #         type=["pdf", "txt"], 
-#         #         label_visibility="visible"
-#         #     )
-    
-
-
-# st.sidebar.write("Settings")
-
-# Conversations = st.sidebar.selectbox(
-#     "Model",
-#     ["Model A", "Model B", "Model C"]
-# )
-
-# # st.sidebar.checkbox()
-# # st.checkbox(),
-# # st.toggle(), st.radio(), st.selectbox(), st.multiselect(), st.select_slider().
-# chosen = st.sidebar.radio(
-#         'Select your Team',
-#         ("Gryffindor", "Ravenclaw", "Hufflepuff", "Slytherin"))
-# # st.write(f"You are in {chosen} house!")
-
-
-
-
-# Define pages pointing to target scripts or python functions
-# home_page = st.Page("views/home.py", title="Home", icon="🏠", default=True)
-# analytics_page = st.Page("views/analytics.py", title="Analytics", icon="📊")
-# admin_page = st.Page("views/admin.py", title="Admin Panel", icon="⚙️")
-
-# # Group pages into custom sidebar sections
-# pg = st.navigation({
-#     "General": [home_page, analytics_page],
-#     "Management": [admin_page]
-# })
-
-# # Execute the selected page logic
-# pg.run()
-
-
-# Toggle returns a boolean (True/False)
-# show_content = st.toggle("Show extra settings")

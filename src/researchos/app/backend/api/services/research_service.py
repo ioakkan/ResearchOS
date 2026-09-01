@@ -1,26 +1,60 @@
 from researchos.app.backend.api.clients.search_client import SearchClient
 from researchos.app.backend.api.models.source import Source
+from researchos.app.backend.api.schemas.chat  import ChatResponse,ChatRequest
+from researchos.app.backend.api.models.messages import Message
+from researchos.app.backend.api.infrastructure.history import History
 
-
+import uuid
 
 class ResearchService():
-    def __init__(self,search_client:SearchClient,llm ):
+    def __init__(self,search_client:SearchClient,llm,history:History ): 
      self.search_client = search_client
      self.llm = llm
+     self.history = history
     
-    async def research(self,query):
-        # Create an ID if this is a new conversation
-        #  request.conversation_id =  request.conversation_id if request.conversation_id else  f"conv_{uuid.uuid4().hex[:12]}"
-         sources =  await self.search_client.search(query)
+    async def research(self,request:ChatRequest) -> ChatResponse:
+         
+         # Create an ID if this is a new conversation
+         request.conversation_id = request.conversation_id if request.conversation_id else  f"conv_{uuid.uuid4().hex[:12]}"
 
-         prompt = self.build_prompt(query=query,sources=sources)
+
+        # saving user request to llm in history 
+         self.history.add_message(
+                 conversation_id=request.conversation_id,
+                 role=request.role,
+                 content = request.input
+                ) 
+        # Retrieve all messages in current conversaton
+         session = self.history.get_messages(
+                 conversation_id=request.conversation_id
+                ) 
+      
+        
+         # Finding sources and  content for user prompt (research)
+         sources =  await self.search_client.search(request.input)
+
+         # Format  LLM Structure output
+         prompt = self.build_prompt(query=request.input,sources=sources,history=session)
+
+         # Getting LLM response
          response = await self.llm.ainvoke(prompt)
-         return response.content
+
+        # saving user request to llm in history 
+         self.history.add_message(
+             conversation_id=request.conversation_id,
+             role='assistant',
+             content = response.content
+            )  
+         # Returning the response item  
+         return ChatResponse(
+             response = response.content,
+             conversation_id = request.conversation_id
+         ) 
 
     def build_prompt(
         self,
         query: str,
-        # history: History,
+        history: list[Message],
         sources: list[Source],
     ) -> str:
 
@@ -28,12 +62,12 @@ class ResearchService():
 
         for i, source in enumerate(sources, start=1):
             sources_text += f"""
-            SOURCE {i}
-            Title: {source.title}
-            URL: {source.url}
-            Content:
-            {source.content}
-            """
+                SOURCE {i}
+                Title: {source.title}
+                URL: {source.url}
+                Content:
+                {source.content}
+                """
 
         return f"""
             You are ResearchOS, an AI research assistant.
@@ -44,10 +78,13 @@ class ResearchService():
             RESEARCH QUESTION:
             {query}
 
-        
+            CONVERSATION CONTEXT:
+            {history}
 
             SOURCES:
-            {sources_text}
+            {sources_text} 
+
+           
 
             Instructions:
 
@@ -60,6 +97,3 @@ class ResearchService():
             6. Return your answer using the requested structured format.
             """ 
 
-
- # CONVERSATION CONTEXT:
-        # {history}

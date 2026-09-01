@@ -26,5 +26,5 @@ app.include_router(research_router)
 
 
 @app.get("/")
-async def root(): #add async
+async def root(): 
     return {"message": "ResearchOS API is running"}

@@ -23,4 +23,4 @@ def get_conversation_service() -> ConveresationService:
     return ConveresationService(history=SHARED_HISTORY)
 
 def get_research_service() -> ResearchService:
-    return ResearchService(search_client=SHARED_CLIENT,llm=SHARED_LLM)
+    return ResearchService(search_client=SHARED_CLIENT,llm=SHARED_LLM,history=SHARED_HISTORY) #,

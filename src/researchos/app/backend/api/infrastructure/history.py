@@ -1,41 +1,32 @@
 from researchos.app.backend.api.schemas.chat  import ChatResponse,ChatRequest
+from researchos.app.backend.api.models.messages import Message
 from collections import defaultdict
 
 
 class History:
     def __init__(self):
-       self.history: dict[str, list[dict]] = defaultdict(list)      # conv_id : messages   messages list[dicts]  with keys  role content  
+       self.history: dict[str, list[Message]] = defaultdict(list)      # key conv_id :  messages(value)   messages list[dicts]  with keys  role,content  
 
-    def add_message(self,message:ChatResponse|ChatRequest):
+    def add_message(self,conversation_id,role,content):
         
-        conversation_id = message.conversation_id
-        if isinstance(message,ChatRequest):
-         
+
          self.history[conversation_id].append(
             {
-            "role": message.role,
-            "content": message.input
+            "role": role,
+            "content": content
              }
           )
-        elif isinstance(message, ChatResponse):
-             self.history[conversation_id].append(
-                 {
-                  "role": 'assistant',
-                  "content": message.output
-                 }
-                )
-
-        else:
-            raise TypeError("Unsupported message type")
-
 
     def get_messages(self,conversation_id):
 
-       return self.history.get(conversation_id)  #return self.history[conversation_id] # returns the list of messages
+       return self.history.get(conversation_id,None)  #return self.history[conversation_id] # returns the list of messages
 
-   #  def delete_messages(self,conversation_id):
-   #       return self.history.clear()  #return self.history[conversation_id] # returns the list of messages
-   #  def delete_messages
+
+    def delete_messages(self,conversation_id):
+         self.history.pop(conversation_id,None)
 
     def get_history(self):
        return self.history
+    
+    def delete_history(self):   
+      return self.history.clear() 

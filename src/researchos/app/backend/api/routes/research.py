@@ -5,10 +5,10 @@ from researchos.app.backend.api.schemas.chat import ChatRequest,ChatResponse
 
 
 router = APIRouter()
-@router.post("/research") # add chatrequest-user input query for search?
+@router.post("/research",response_model=ChatResponse) # add chatrequest-user input query for search?
 async def research(
     request: ChatRequest,
     research_service: ResearchService = Depends(get_research_service)
     ):
-        response = await  research_service.research(query=request.input)
+        response = await  research_service.research(request=request)
         return response
